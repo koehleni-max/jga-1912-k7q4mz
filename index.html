@@ -136,9 +136,10 @@ function efaLesen(j){var aus=[];((j&&j.journeys)||[]).forEach(function(r){var le
 
 var PL_EFA='https://www.efa-bw.de/nvbw/';
 var PL_TAGE={fr:[2026,12,18],sa:[2026,12,19]};
-var PL_STARTS={hbf:{name:'Heilbronn Hbf',lat:49.14293,lon:9.20797,stop:'de:08121:26'},
+var PL_STARTS={heim:{name:'Zuhause (Bushaltestelle Ortsmitte)',lat:49.37364,lon:9.26627,stop:'de:08225:1391'},
+ hbf:{name:'Heilbronn Hbf',lat:49.14293,lon:9.20797,stop:'de:08121:26'},
  mos:{name:'Mosbach (Baden) Bahnhof',lat:49.35226,lon:9.14356,stop:'de:08225:8209'}};
-function plLeer(){return {start:'hbf',heim:true,x:[]};}
+function plLeer(){return {start:'heim',heim:true,x:[]};}
 function plGueltig(g){if(!g||typeof g!=='object')return null;var o={tag:g.tag==='fr'?'fr':'sa'};
  ['fr','sa'].forEach(function(k){var t=g[k]||{},n=plLeer();if(typeof t.start==='string')n.start=t.start;n.heim=t.heim!==false;
   n.x=(Array.isArray(t.x)?t.x:[]).filter(function(s){return s&&typeof s.id==='string'&&/^[0-9]{1,2}:[0-9]{2}$/.test(s.an||'');})
@@ -168,7 +169,8 @@ function plFahrtHtml(f){var t=f.teile.map(function(x){return x.fuss?'<span class
   :'<span class="lin">'+esc(x.linie)+'</span>';}).join(' › ');
  var spaet=f.an-f.anPlan>=60000?' <span class="fuss">(+'+Math.round((f.an-f.anPlan)/60000)+' Min.)</span>':'';
  var info=f.fahrten?(f.um?f.um+'× umsteigen':'ohne Umsteigen')+(f.einstieg?' · ab '+esc(f.einstieg):''):'nur zu Fuß';
- return '<div class="fahrt"><b>'+plZeit(f.ab)+' – '+plZeit(f.an)+'</b>'+spaet+' '+t+'<div class="klein">'+info+'</div></div>';}
+ var ruf=f.teile.some(function(x){return /Ruf(taxi|bus)/i.test(x.linie||'');})?'<div class="warnung">Mit Ruftaxi: vorher telefonisch anmelden – Nummer und Frist in der Fahrplanauskunft.</div>':'';
+ return '<div class="fahrt"><b>'+plZeit(f.ab)+' – '+plZeit(f.an)+'</b>'+spaet+' '+t+'<div class="klein">'+info+'</div>'+ruf+'</div>';}
 function plFahrten(box,liste,v,ankunft,naechste){var soll=plMs(v),h='',w=liste.slice();
  if(ankunft){w=w.filter(function(f){return f.an<=soll+59999;}).sort(function(a,b){return a.an-b.an;}).slice(-3);
   if(!w.length)h+='<div class="warnung">Keine Verbindung gefunden, die bis '+plUhr(v)+' ankommt.</div>';
@@ -182,7 +184,7 @@ function plFahrten(box,liste,v,ankunft,naechste){var soll=plMs(v),h='',w=liste.s
 function plLaden(box,von,nach,v,ankunft,naechste){var url=plEfaUrl('XML_TRIP_REQUEST2',von,nach,v,ankunft)+'&outputFormat=rapidJSON&calcNumberOfTrips=4';
  if(PL_CACHE[url]){plFahrten(box,PL_CACHE[url],v,ankunft,naechste);return;}
  box.innerHTML='<span class="klein">Suche Verbindungen …</span>';
- var ab=window.AbortController?new AbortController():null,uhr=setTimeout(function(){if(ab)ab.abort();},15000);
+ var ab=window.AbortController?new AbortController():null,uhr=setTimeout(function(){if(ab)ab.abort();},30000);
  fetch(url,ab?{signal:ab.signal}:{}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){
   clearTimeout(uhr);PL_CACHE[url]=efaLesen(j);plFahrten(box,PL_CACHE[url],v,ankunft,naechste);}).catch(function(){clearTimeout(uhr);
   box.innerHTML='<span class="klein">Die Fahrplanauskunft antwortet gerade nicht – unten den Link öffnen oder ein Taxi nehmen.</span>';});}
